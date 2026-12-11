@@ -40,7 +40,7 @@ Generate **videos of up to 20 seconds** with **[PAN 2](https://huggingface.co/IF
 
 ### v0.2.0 - Forge Neo's New Presets
 
-- **Works with Forge Neo's new UI presets** - after Forge Neo's [presets update](https://github.com/Haoming02/sd-webui-forge-classic/pull/1680) the extension stayed disabled; it now loads on the new Forge Neo and on older ones. The preset is now called **PAN 2**, still sets the official recipe with 241 frames at 24 fps, and shows in Forge's **Presets Editor**, where you can change it or save your own variants
+- **Works with Forge Neo's new UI presets** - after Forge Neo's [presets update](https://github.com/Haoming02/sd-webui-forge-classic/pull/1680) the extension stayed disabled; it now loads on the new Forge Neo and on older ones. The preset is now called **PAN 2**, still sets the official recipe with 241 frames at 24 fps, and shows in Forge's **Preset Editor**, where you can change it or save your own variants
 
 ### v0.1.0 - First Public Preview
 
