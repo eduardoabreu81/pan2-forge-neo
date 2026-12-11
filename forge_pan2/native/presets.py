@@ -1,5 +1,9 @@
-"""A "pan2" UI preset, added at runtime: PresetArch gains a member and the preset's options are registered through
-Forge Neo's own presets.register, so they match every other preset (as in the LTX and H3 extensions).
+"""A "pan2" UI preset, added at runtime, in whichever preset system the installed Forge Neo has:
+  - the preset registry (Forge Neo's presets rewrite): presets are JSON files, and an extension adds an architecture
+    with register_arch from on_ui_settings, since Forge clears them before every UI build. The preset then shows in the
+    Presets Editor, where the user can change it (user.json keeps the changes);
+  - before it: PresetArch gains a member and the preset's options are registered through Forge Neo's own
+    presets.register, so they match every other preset (as in the LTX and H3 extensions).
 
 PAN 2 is a video preset like Wan's: the batch slider becomes Frames, stepping by the frame rate (24), which keeps every
 value on PAN 2's 4n + 1 grid (241 frames is 10 s).
@@ -10,6 +14,7 @@ from enum import Enum
 from modules_forge import presets
 
 PRESET = "pan2"
+NAME = "PAN 2"  # the preset's name in the registry: the UI Preset dropdown shows it
 
 # the reference sampler: 50 steps of Euler on uniform sigmas shifted by 9, CFG 2.5
 SAMPLER = "Euler"
@@ -46,7 +51,45 @@ def _is_preset_option(key: str) -> bool:
     return key.startswith(f"{PRESET}_") or key.endswith(f"_{PRESET}")
 
 
+def uses_registry() -> bool:
+    """Whether this Forge Neo has the preset registry (register_arch) rather than the per-architecture tables."""
+    return hasattr(presets, "register_arch")
+
+
+def preset() -> dict:
+    """The preset for register_arch: the same values in txt2img, Hires. fix and img2img, with the Shift slider shown and
+    241 frames at 24 fps, as Forge's own Wan preset sets its frames and frame rate; a size of 0 keeps the one on
+    screen."""
+    first = {"sampler": SAMPLER, "scheduler": SCHEDULER, "step": STEPS, "cfg": CFG, "width": 0, "height": 0,
+             "batch_size": FRAMES, "shift": SHIFT}
+    hires = {"sampler": "Use same sampler", "scheduler": "Use same scheduler", "step": STEPS, "cfg": CFG,
+             "width": 0, "height": 0, "shift": SHIFT}
+    return {"name": NAME, "arch": PRESET, "shift": True, "t2i": first, "hr": hires, "i2i": dict(first), "fps": FPS}
+
+
+def _register_arch() -> None:
+    try:
+        if PRESET not in presets.PresetArch.choices():  # already there: Forge's own, or registered this UI build
+            presets.register_arch(PRESET, preset())
+    except Exception as e:
+        # the model still works: Euler, Simple, 50 steps, CFG 2.5, Shift 9 by hand
+        print(f"[PAN 2] could not add the {NAME} UI preset: {e}")
+
+
+def hook() -> None:
+    """With the preset registry, register the preset at every UI build. scripts/forge_pan2.py calls this on every load
+    of the extension's scripts, a UI reload included, since Forge clears the callbacks then."""
+    if not uses_registry():
+        return
+    from modules import script_callbacks
+
+    script_callbacks.on_ui_settings(_register_arch)
+
+
 def register() -> None:
+    """The per-architecture tables of a Forge Neo without the preset registry (with it, hook() does the work)."""
+    if uses_registry():
+        return
     arch = _add_enum_member(presets.PresetArch, PRESET)
 
     presets.SAMPLERS[arch] = SAMPLER

@@ -4,7 +4,8 @@ import importlib
 import inspect
 import os
 
-# what the backend imports or patches, by module; an older Forge Neo misses some of these
+# what the backend imports or patches, by module; an older Forge Neo misses some of these. The UI preset is not here:
+# presets.py adapts to either preset system of Forge Neo, and without one the model still works
 REQUIRED = {
     "backend.attention": ("attention_function",),
     "backend.memory_management": ("load_models_gpu", "vae_dtype", "dtype_size", "cast_to", "cpu"),
@@ -24,7 +25,6 @@ REQUIRED = {
     "huggingface_guess.detection": ("detect_unet_config",),
     "huggingface_guess.model_list": ("models", "BASE", "ModelType"),
     "huggingface_guess.latent": ("Wan21",),
-    "modules_forge.presets": ("PresetArch", "SAMPLERS", "SCHEDULERS", "STEPS", "CFG", "SHIFT", "FRAMES", "register"),
     "modules.images": ("save_video",),
 }
 
