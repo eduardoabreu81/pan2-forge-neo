@@ -43,7 +43,7 @@ Generate **videos of up to 20 seconds** with **[PAN 2](https://huggingface.co/IF
 - **PAN 2 text-to-video** - on Forge Neo's own loader, samplers and video output
 - **Image-to-video** - your img2img picture becomes the first frame of the clip
 - **The released negative prompt** - used on its own when the negative prompt is empty
-- **pan2 UI preset** - the official sampling recipe in one click
+- **PAN 2 UI preset** - the official sampling recipe in one click
 
 ---
 
@@ -66,7 +66,7 @@ Generate **videos of up to 20 seconds** with **[PAN 2](https://huggingface.co/IF
 
 - Runs inside txt2img and img2img - no separate tab, no extra program
 - Works with the Forge Neo model folders and the **VAE / Text Encoder** selector you already use
-- The **pan2** UI preset sets the official recipe: Euler, Simple, 50 steps, CFG 2.5, Shift 9
+- The **PAN 2** UI preset (**pan2** on an older Forge Neo) sets the official recipe: Euler, Simple, 50 steps, CFG 2.5, Shift 9
 - Community files in **INT8 ConvRot** and **NVFP4** load as they are
 
 ### 🛡️ Safe by Design
@@ -106,7 +106,7 @@ Generate **videos of up to 20 seconds** with **[PAN 2](https://huggingface.co/IF
 NVFP4 runs natively on RTX 50 series cards; INT8 is closer to the original. The VAE is the Wan 2.2 one (48 channels) - the Wan 2.1 VAE does not work with PAN 2.
 
 6. Make sure **FFmpeg** is installed, as for any video model in Forge Neo
-7. Pick the **pan2** UI preset and the model, and under **VAE / Text Encoder** select the text encoder and the VAE
+7. Pick the **PAN 2** UI preset and the model, and under **VAE / Text Encoder** select the text encoder and the VAE
 
 ---
 
