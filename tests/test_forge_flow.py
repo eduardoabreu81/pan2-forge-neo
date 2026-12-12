@@ -13,7 +13,15 @@ if FORGE:
     from backend.operations import using_forge_operations
 
     from forge_pan2 import negative
-    from forge_pan2.native import engine, model, patches, text_engine, vae
+    from forge_pan2.native import (
+        detect,
+        engine,
+        model,
+        patches,
+        text_engine,
+        transformer,
+        vae,
+    )
     from forge_pan2.native.forge_dit import ForgePAN2
 
     patches.apply()
@@ -66,17 +74,60 @@ class LoaderTests(unittest.TestCase):
 
 
 @unittest.skipUnless(FORGE, "needs a Forge Neo checkout (PAN2_FORGE_DIR)")
+class FastPAN2Tests(unittest.TestCase):
+    """FastPAN2 through the loader, and Forge's sampler on its grid."""
+
+    def checkpoint(self):
+        reference = torch.load(FIXTURES / "pan2_fast_tiny_reference.pt", weights_only=False)
+        return reference, {f"model.diffusion_model.{k}": v.clone() for k, v in reference["state_dict"].items()}
+
+    def test_the_loader_builds_fastpan2_and_it_runs(self):
+        reference, sd = self.checkpoint()
+        guess = huggingface_guess.guess(sd)
+        self.assertIsInstance(guess, model.PAN2)
+        self.assertTrue(detect.is_fast(guess.unet_config))
+        guess.unet_config.update({"rope_axes_dim": reference["config"]["rope_axes_dim"]})
+        dit_sd = {k[len("model.diffusion_model."):]: v for k, v in sd.items()}
+        dit = loader.load_huggingface_component(guess, "transformer", "diffusers", "PAN2Transformer3DModel", model.CONFIG_DIR, dit_sd)
+        self.assertFalse(any("to_gate_compress" in name for name, _ in dit.named_parameters()))
+        case = reference["cases"][1]
+        dit.condition = case["x"][:, 4:]
+        with torch.no_grad():
+            out = dit(case["x"][:, :4].to(dit.computation_dtype), case["timestep"], case["context"].to(dit.computation_dtype),
+                      transformer_options={"sampling_sigmas": case["sigmas"]})
+        torch.testing.assert_close(out.float(), case["out"], rtol=1e-4, atol=1e-4)
+
+    def test_simple_at_8_steps_samples_every_fourth_grid_point(self):
+        def simple_scheduler(n, inner_model):
+            # Forge's modules/sd_schedulers.py simple_scheduler (the module needs Forge's options to import)
+            ss = len(inner_model.sigmas) / n
+            return torch.FloatTensor([float(inner_model.sigmas[-(1 + int(x * ss))]) for x in range(n)] + [0.0])
+
+        _, sd = self.checkpoint()
+        guess = huggingface_guess.guess(sd)
+        grid = transformer.pdd_grid(32)
+        predictor = engine.PDDPrediction(guess, grid)
+        predictor.set_parameters(shift=3.0)  # the Shift slider: no effect on the grid
+        sigmas = simple_scheduler(8, predictor)
+        torch.testing.assert_close(sigmas, torch.tensor(grid[::4], dtype=torch.float32))
+        # the model is handed the sigma itself (times 1000), which its timestep table and heads read, as in ComfyUI
+        self.assertAlmostEqual(float(predictor.timestep(torch.tensor(grid[12]))), grid[12] * 1000, places=3)
+
+
+@unittest.skipUnless(FORGE, "needs a Forge Neo checkout (PAN2_FORGE_DIR)")
 class TextEncoderTests(unittest.TestCase):
     def test_published_text_encoders_fill_the_model_without_vision(self):
         h = headers()
         with using_forge_operations(device=torch.device("meta"), dtype=torch.bfloat16):
             te = text_engine.PAN2TextModel({})
         self.assertFalse(hasattr(te, "visual"))
-        for name in ("IFM/PAN2 text_encoder", "PAN2_qwen3_5_int8_convrot.safetensors", "PAN2_qwen3_5_nvfp4.safetensors"):
+        for name in ("IFM/PAN2 text_encoder", "PAN2_qwen3_5_int8_convrot.safetensors", "PAN2_qwen3_5_nvfp4.safetensors",
+                     "qwen3.5_9b_int8_convrot.safetensors"):
             with self.subTest(name):
                 tensors = h[name]["tensors"]
-                placed = patches.text_encoder_keys({k: torch.empty(v[1], device="meta") for k, v in tensors.items()})
-                described = {k: [tensors[k[len("model."):]][0], list(v.shape)] for k, v in placed.items()}
+                # each key where the extension puts it, mapped back to its name in the file (bare or vision-language)
+                placed = patches.text_encoder_keys({k: k for k in tensors})
+                described = {k: tensors[original] for k, original in placed.items()}
                 self.assertEqual(layout_problems(te, described), [])
 
     def test_vision_language_layout_is_read_too(self):

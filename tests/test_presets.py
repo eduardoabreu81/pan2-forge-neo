@@ -1,4 +1,4 @@
-"""The pan2 UI preset in both preset systems of Forge Neo: the registry (register_arch, from on_ui_settings) and the
+"""The pan2 and fastpan2 UI presets in both preset systems of Forge Neo: the registry (register_arch, from on_ui_settings) and the
 older per-architecture tables (PresetArch member + presets.register). Stand-ins for Forge's modules, no Forge needed."""
 
 import enum
@@ -72,12 +72,24 @@ class RegistryTests(PresetCase):
             self.assertLessEqual(set(preset[part]), SAMPLING)
             self.assertEqual((preset[part]["width"], preset[part]["height"], preset[part]["shift"]), (0, 0, 9.0))
 
+    def test_fastpan2_has_its_own_preset(self):
+        presets_module, registered = registry()
+        presets = self.load({"modules_forge.presets": presets_module, "modules.script_callbacks": self.callbacks})
+        presets.hook()
+        self.added[0]()
+        preset = registered["fastpan2"]
+        # 8 steps without guidance, on its fixed grid: no Shift slider
+        self.assertEqual((preset["name"], preset["arch"], preset["shift"], preset["fps"]), ("FastPAN 2", "fastpan2", False, 24))
+        self.assertEqual((preset["t2i"]["sampler"], preset["t2i"]["scheduler"], preset["t2i"]["step"], preset["t2i"]["cfg"]),
+                         ("Euler", "Simple", 8, 1.0))
+        self.assertEqual((preset["hr"]["step"], preset["i2i"]["step"], preset["i2i"]["batch_size"]), (8, 8, 241))
+
     def test_leaves_a_built_in_pan2_alone(self):
         presets_module, registered = registry(builtin=("sd", "pan2"))
         presets = self.load({"modules_forge.presets": presets_module, "modules.script_callbacks": self.callbacks})
         presets.hook()
         self.added[0]()
-        self.assertEqual(registered, {})
+        self.assertEqual(list(registered), ["fastpan2"])
 
 
 class TablesTests(PresetCase):
@@ -102,8 +114,10 @@ class TablesTests(PresetCase):
         presets.register()
         self.assertIn("pan2", PresetArch.__members__)
         self.assertEqual((tables["SHIFT"][PresetArch["pan2"]], tables["FRAMES"]["pan2"]), (9.0, 24))
-        self.assertEqual(sorted(added), ["pan2_i2i_batch_size", "pan2_t2i_batch_size", "pan2_t2i_step"])
+        self.assertEqual(sorted(added), ["fastpan2_i2i_batch_size", "fastpan2_t2i_batch_size", "fastpan2_t2i_step",
+                                         "pan2_i2i_batch_size", "pan2_t2i_batch_size", "pan2_t2i_step"])
         self.assertEqual((added["pan2_t2i_step"].default, added["pan2_t2i_batch_size"].default), (50, 241))
+        self.assertEqual((added["fastpan2_t2i_step"].default, tables["CFG"][PresetArch["fastpan2"]]), (8, 1.0))
 
 
 if __name__ == "__main__":

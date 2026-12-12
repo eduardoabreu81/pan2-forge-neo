@@ -2,6 +2,10 @@
 
 Only the shapes are read, so the same code works on a loaded state dict and on a file's header. Quantized files keep the
 output features of a weight in shape[0], so the ratios come from biases or from that axis.
+
+FastPAN2, the 8-step student, is told apart by its shapes as well: its timestep embedding is a table (adaln_t_table) and
+its output projection stacks one head per interval of its PDD sigma grid (32), so the sigma grid comes from the head
+count (transformer.pdd_grid) and the file's metadata is not needed.
 """
 
 import math
@@ -9,6 +13,7 @@ import re
 
 PREFIX = "model.diffusion_model."
 MARKERS = ("transformer_blocks.0.scale_shift_table_context", "context_refiner.0.attn.to_q.weight")
+ADALN_TABLE = "adaln_t_table"
 
 
 def is_pan2(keys, prefix: str = "") -> bool:
@@ -26,10 +31,12 @@ def dit_config(shapes: dict, prefix: str = "") -> dict:
     dim = x_embedder[0]
     head_dim = shapes[prefix + "transformer_blocks.0.attn.norm_q.weight"][0]
     patch = list(x_embedder[2:])
-    return {
+    # the input is the noisy latent, the latent of the given frames and their mask
+    out_channels = (x_embedder[1] - 1) // 2
+    config = {
         "in_channels": x_embedder[1],
         "patch_size": patch,
-        "out_channels": shapes[prefix + "proj_out.bias"][0] // math.prod(patch),
+        "out_channels": out_channels,
         "attention_head_dim": head_dim,
         "num_attention_heads": dim // head_dim,
         "num_layers": _count(shapes, prefix + "transformer_blocks."),
@@ -39,3 +46,14 @@ def dit_config(shapes: dict, prefix: str = "") -> dict:
         "refiner_mlp_ratio": shapes[prefix + "context_refiner.0.ff.net.0.proj.weight"][0] / (2 * dim),
         "text_embed_dim": shapes[prefix + "context_embedder.0.weight"][0],
     }
+    heads = shapes[prefix + "proj_out.bias"][0] // (out_channels * math.prod(patch))
+    if heads > 1:
+        config["pdd_steps"] = heads
+    if prefix + ADALN_TABLE in shapes:
+        config["adaln_curve_grid"], config["adaln_curve_dim"] = shapes[prefix + ADALN_TABLE]
+    return config
+
+
+def is_fast(config: dict) -> bool:
+    """Whether DiT settings are FastPAN2's (a PDD student): 8 steps at CFG 1 on its own sigma grid."""
+    return config.get("pdd_steps", 1) > 1
