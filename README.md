@@ -18,7 +18,7 @@
 Generate **videos of up to 20 seconds** with **[PAN 2](https://huggingface.co/IFM/PAN2)**, the world model by the Institute of Foundation Models (MBZUAI), inside Forge Neo - describe a scene and what happens in it, or start from a picture, and get an MP4 made with the checkpoint, preset and Generate button you already know.
 
 > [!Important]
-> **Work in progress.** Text-to-video and image-to-video are in this first version, and more is on the way - see [What is not here yet](#-what-is-not-here-yet). PAN 2 is a **29-billion-parameter** model: plan for a large graphics card and plenty of system RAM.
+> **Work in progress.** Text-to-video and image-to-video work; for what does not, see [Not supported](#-not-supported). PAN 2 is a **29-billion-parameter** model: plan for a large graphics card and plenty of system RAM.
 >
 > This extension requires an up-to-date **Forge Neo** (the `neo` branch, version 2.32 or later). On an older version it stays disabled and tells you so in the console - Forge Neo itself keeps working as usual.
 
@@ -28,7 +28,7 @@ Generate **videos of up to 20 seconds** with **[PAN 2](https://huggingface.co/IF
 
 - [What's New](#-whats-new)
 - [Features](#-features)
-- [What is not here yet](#-what-is-not-here-yet)
+- [Not supported](#-not-supported)
 - [Installation](#-installation)
 - [Recommended Settings](#%EF%B8%8F-recommended-settings)
 - [Tips](#-tips)
@@ -77,10 +77,10 @@ Full version history: [Changelog](https://github.com/eduardoabreu81/pan2-forge-n
 
 ---
 
-## 🚧 What is not here yet
+## 🚧 Not supported
 
-- **Prompt rewriter** - the official workflow turns a short idea into PAN 2's structured description with a language model. Until it is here, write the description yourself or with any chat assistant (see [Tips](#-tips))
-- **Full-precision single files** - the official release is split into many files; for now use the single files in INT8 or NVFP4 listed below
+- **Prompt rewriter** - the official workflow turns a short idea into PAN 2's structured description with a language model. Write the description yourself or with any chat assistant (see [Tips](#-tips))
+- **Full-precision single files** - the official release is split into many files; use the single files in INT8 or NVFP4 listed below
 - **GGUF** files
 - **The PAN 2 guardrail** - IFM recommends running PAN 2 behind its separate [safety filter](https://github.com/ifm-ai/pan2-guardrail), which is not part of this extension
 - **Faster sampling** options, such as step forecasting
