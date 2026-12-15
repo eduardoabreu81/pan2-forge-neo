@@ -26,6 +26,8 @@ FILES = [
     ("PAN2_qwen3_5_int8_convrot.safetensors", "speedyrulz/PAN2-ComfyUI", "text_encoders/PAN2_qwen3_5_int8_convrot.safetensors"),
     ("PAN2_qwen3_5_nvfp4.safetensors", "speedyrulz/PAN2-ComfyUI", "text_encoders/PAN2_qwen3_5_nvfp4.safetensors"),
     ("PAN2_vae_fp16.safetensors", "speedyrulz/PAN2-ComfyUI", "vae/PAN2_vae_fp16.safetensors"),
+    ("fastpan2_int8_convrot.safetensors", "Comfy-Org/PAN2", "diffusion_models/fastpan2_int8_convrot.safetensors"),
+    ("qwen3.5_9b_int8_convrot.safetensors", "Comfy-Org/PAN2", "text_encoders/qwen3.5_9b_int8_convrot.safetensors"),
     ("wan2.2_vae.safetensors", "Comfy-Org/Wan_2.2_ComfyUI_Repackaged", "split_files/vae/wan2.2_vae.safetensors"),
 ]
 

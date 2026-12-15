@@ -21,6 +21,7 @@ REQUIRED = {
     "backend.patcher.unet": ("UnetPatcher",),
     "backend.patcher.vae": ("VAE",),
     "backend.diffusion_engine.base": ("ForgeDiffusionEngine", "ForgeObjects"),
+    "backend.modules.k_prediction": ("PredictionDiscreteFlow",),
     "backend.args": ("dynamic_args",),
     "huggingface_guess.detection": ("detect_unet_config",),
     "huggingface_guess.model_list": ("models", "BASE", "ModelType"),

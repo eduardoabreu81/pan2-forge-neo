@@ -16,6 +16,7 @@ from .negative import default_negative
 
 MAX_HEADER_BYTES = 32 * 1024 * 1024
 VAE_SPATIAL = 16  # native/vae.py SPATIAL, kept here so this module imports without Forge
+FAST_STEPS = 8  # native/presets.py FAST_STEPS, kept here for the same reason
 
 
 @lru_cache(maxsize=32)
@@ -104,6 +105,12 @@ def process(p) -> None:
     if not patches.hook_save_video():
         print("[PAN 2] could not set the video frame rate: this clip is saved at 16 fps")
     engine.clear_first_frame()
+    if getattr(engine, "is_fast", False):
+        # FastPAN2 has its guidance distilled in: no negative prompt, 8 steps at CFG 1
+        if p.cfg_scale != 1.0 or p.steps != FAST_STEPS:
+            print(f"[PAN 2] FastPAN2 is made for {FAST_STEPS} steps at CFG 1 (the FastPAN 2 UI preset); this run uses "
+                  f"{p.steps} steps at CFG {p.cfg_scale:g}")
+        return
     if any(not (n or "").strip() for n in p.all_negative_prompts):
         negative = default_negative(p.batch_size, FPS)
         p.all_negative_prompts = [n if (n or "").strip() else negative for n in p.all_negative_prompts]

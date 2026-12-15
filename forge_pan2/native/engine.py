@@ -13,14 +13,17 @@ import torch
 from backend import memory_management
 from backend.args import dynamic_args
 from backend.diffusion_engine.base import ForgeDiffusionEngine, ForgeObjects
+from backend.modules.k_prediction import PredictionDiscreteFlow
 from backend.patcher.clip import CLIP
 from backend.patcher.unet import UnetPatcher
 from backend.patcher.vae import VAE
 
 from ..contracts import raise_pending_error
+from . import detect
 from . import vae as pan2_vae
 from .model import PAN2, TEXT_ENCODER
 from .text_engine import MAX_SEQUENCE_LENGTH, PAN2TextEngine
+from .transformer import pdd_grid
 
 # ComfyUI's estimate of a Qwen3.5 text encoder's working memory, per token, in 16-bit
 TEXT_MEMORY_PER_TOKEN = 2 * 1024 * 1024
@@ -40,6 +43,32 @@ def video_vae_patcher(model) -> VAE:
     vae.memory_used_decode = lambda shape, dtype: ((600 if shape[2] == 1 else 2200 if shape[2] <= 4 else 7000) * shape[3]
                                                    * shape[4] * (s * s) * memory_management.dtype_size(dtype))
     return vae
+
+
+class PDDPrediction(PredictionDiscreteFlow):
+    """Flow sampling on FastPAN2's sigma grid (ComfyUI MiniMaxH3ImageModelSampling, which ComfyUI uses for PAN2's PDD
+    student). sigma(t) is linear in the grid index, so Forge's own schedulers sample the grid: Simple at 8 steps lands
+    on points 0, 4, ..., 32, the steps the heads were distilled for. The Shift slider changes nothing."""
+
+    def __init__(self, model_config, grid):
+        # increasing, so index 0 is sigma 0; set before the parent builds its sigma table from it
+        self.grid_points = tuple(reversed(grid))
+        super().__init__(model_config)
+
+    def sigma(self, timestep):
+        timestep = torch.as_tensor(timestep, dtype=torch.float32)
+        grid = torch.tensor(self.grid_points, dtype=torch.float32, device=timestep.device)
+        n = grid.shape[0] - 1
+        pos = (timestep / self.multiplier).clamp(0.0, 1.0) * n
+        i = pos.floor().long().clamp(max=n - 1)
+        return torch.lerp(grid[i], grid[i + 1], pos - i)
+
+    def percent_to_sigma(self, percent):
+        if percent <= 0.0:
+            return 1.0
+        if percent >= 1.0:
+            return 0.0
+        return float(self.sigma((1.0 - percent) * self.multiplier))
 
 
 def first_frame_unguided(args):
@@ -73,10 +102,18 @@ class PAN2Engine(ForgeDiffusionEngine):
         self.use_shift = True
         self.is_wan = True
         self.is_pan2 = True
+        # FastPAN2: 8 steps at CFG 1 on its own grid, no negative prompt
+        self.is_fast = detect.is_fast(estimated_config.unet_config)
         # Forge's video path keys on this flag, which the loader only sets for Wan repositories
         dynamic_args.wan = True
         del self.ini_latent
         del self.ref_latents
+
+    def _get_predictor(self):
+        config = self.model_config.unet_config
+        if detect.is_fast(config):
+            return PDDPrediction(self.model_config, pdd_grid(config["pdd_steps"]))
+        return super()._get_predictor()
 
     @property
     def diffusion_model(self):

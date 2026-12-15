@@ -1,7 +1,7 @@
-"""A "pan2" UI preset, added at runtime, in whichever preset system the installed Forge Neo has:
+"""The "pan2" and "fastpan2" UI presets, added at runtime, in whichever preset system the installed Forge Neo has:
   - the preset registry (Forge Neo's presets rewrite): presets are JSON files, and an extension adds an architecture
-    with register_arch from on_ui_settings, since Forge clears them before every UI build. The preset then shows in the
-    Presets Editor, where the user can change it (user.json keeps the changes);
+    with register_arch from on_ui_settings, since Forge clears them before every UI build. The presets then show in the
+    Presets Editor, where the user can change them (user.json keeps the changes);
   - before it: PresetArch gains a member and the preset's options are registered through Forge Neo's own
     presets.register, so they match every other preset (as in the LTX and H3 extensions).
 
@@ -10,6 +10,7 @@ value on PAN 2's 4n + 1 grid (241 frames is 10 s).
 """
 
 from enum import Enum
+from typing import NamedTuple
 
 from modules_forge import presets
 
@@ -24,6 +25,24 @@ CFG = 2.5
 SHIFT = 9.0
 FPS = 24
 FRAMES = 241
+
+# FastPAN2: 8 steps without guidance (fastvideo_inference.json); Simple at 8 steps lands on its grid (engine.py), and
+# the grid is fixed, so the Shift slider stays hidden
+FAST_PRESET = "fastpan2"
+FAST_NAME = "FastPAN 2"
+FAST_STEPS = 8
+FAST_CFG = 1.0
+
+
+class Spec(NamedTuple):
+    arch: str
+    name: str
+    steps: int
+    cfg: float
+    show_shift: bool
+
+
+SPECS = (Spec(PRESET, NAME, STEPS, CFG, True), Spec(FAST_PRESET, FAST_NAME, FAST_STEPS, FAST_CFG, False))
 
 
 def _add_enum_member(enum_cls: type[Enum], name: str) -> Enum:
@@ -47,8 +66,8 @@ def _add_enum_member(enum_cls: type[Enum], name: str) -> Enum:
     return member
 
 
-def _is_preset_option(key: str) -> bool:
-    return key.startswith(f"{PRESET}_") or key.endswith(f"_{PRESET}")
+def _is_preset_option(key: str, arch: str) -> bool:
+    return key.startswith(f"{arch}_") or key.endswith(f"_{arch}")
 
 
 def uses_registry() -> bool:
@@ -56,24 +75,26 @@ def uses_registry() -> bool:
     return hasattr(presets, "register_arch")
 
 
-def preset() -> dict:
-    """The preset for register_arch: the same values in txt2img, Hires. fix and img2img, with the Shift slider shown and
-    241 frames at 24 fps, as Forge's own Wan preset sets its frames and frame rate; a size of 0 keeps the one on
-    screen."""
-    first = {"sampler": SAMPLER, "scheduler": SCHEDULER, "step": STEPS, "cfg": CFG, "width": 0, "height": 0,
+def preset(arch: str = PRESET) -> dict:
+    """A preset for register_arch: the same values in txt2img, Hires. fix and img2img, 241 frames at 24 fps, as Forge's
+    own Wan preset sets its frames and frame rate; a size of 0 keeps the one on screen."""
+    spec = next(s for s in SPECS if s.arch == arch)
+    first = {"sampler": SAMPLER, "scheduler": SCHEDULER, "step": spec.steps, "cfg": spec.cfg, "width": 0, "height": 0,
              "batch_size": FRAMES, "shift": SHIFT}
-    hires = {"sampler": "Use same sampler", "scheduler": "Use same scheduler", "step": STEPS, "cfg": CFG,
+    hires = {"sampler": "Use same sampler", "scheduler": "Use same scheduler", "step": spec.steps, "cfg": spec.cfg,
              "width": 0, "height": 0, "shift": SHIFT}
-    return {"name": NAME, "arch": PRESET, "shift": True, "t2i": first, "hr": hires, "i2i": dict(first), "fps": FPS}
+    return {"name": spec.name, "arch": spec.arch, "shift": spec.show_shift, "t2i": first, "hr": hires, "i2i": dict(first),
+            "fps": FPS}
 
 
 def _register_arch() -> None:
-    try:
-        if PRESET not in presets.PresetArch.choices():  # already there: Forge's own, or registered this UI build
-            presets.register_arch(PRESET, preset())
-    except Exception as e:
-        # the model still works: Euler, Simple, 50 steps, CFG 2.5, Shift 9 by hand
-        print(f"[PAN 2] could not add the {NAME} UI preset: {e}")
+    for spec in SPECS:
+        try:
+            if spec.arch not in presets.PresetArch.choices():  # already there: Forge's own, or registered this UI build
+                presets.register_arch(spec.arch, preset(spec.arch))
+        except Exception as e:
+            # the model still works with the sampler set by hand
+            print(f"[PAN 2] could not add the {spec.name} UI preset: {e}")
 
 
 def hook() -> None:
@@ -90,23 +111,24 @@ def register() -> None:
     """The per-architecture tables of a Forge Neo without the preset registry (with it, hook() does the work)."""
     if uses_registry():
         return
-    arch = _add_enum_member(presets.PresetArch, PRESET)
-
-    presets.SAMPLERS[arch] = SAMPLER
-    presets.SCHEDULERS[arch] = SCHEDULER
-    presets.STEPS[arch] = STEPS
-    presets.CFG[arch] = CFG
-    presets.SHIFT[arch] = SHIFT
-    presets.FRAMES[arch.name] = FPS
-
     from modules import shared
+
+    for spec in SPECS:
+        arch = _add_enum_member(presets.PresetArch, spec.arch)
+        presets.SAMPLERS[arch] = SAMPLER
+        presets.SCHEDULERS[arch] = SCHEDULER
+        presets.STEPS[arch] = spec.steps
+        presets.CFG[arch] = spec.cfg
+        presets.SHIFT[arch] = SHIFT
+        presets.FRAMES[arch.name] = FPS
 
     templates: dict = {}
     presets.register(templates)
-    # Forge's video presets start at 1 frame; PAN 2's reference length is 241 (10 s)
-    for key in (f"{PRESET}_t2i_batch_size", f"{PRESET}_i2i_batch_size"):
-        if key in templates:
-            templates[key].default = FRAMES
-    for key, info in templates.items():
-        if _is_preset_option(key) and key not in shared.opts.data_labels:
-            shared.opts.add_option(key, info)
+    for spec in SPECS:
+        # Forge's video presets start at 1 frame; PAN 2's reference length is 241 (10 s)
+        for key in (f"{spec.arch}_t2i_batch_size", f"{spec.arch}_i2i_batch_size"):
+            if key in templates:
+                templates[key].default = FRAMES
+        for key, info in templates.items():
+            if _is_preset_option(key, spec.arch) and key not in shared.opts.data_labels:
+                shared.opts.add_option(key, info)
