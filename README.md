@@ -9,7 +9,7 @@
 [![Forge Neo](https://img.shields.io/badge/Forge-Neo-blue)](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)
 [![reForge](https://img.shields.io/badge/reForge-Gradio_6-blue)](https://github.com/Panchovix/stable-diffusion-webui-reForge)
 [![Gradio](https://img.shields.io/badge/Gradio-4.40_%7C_6-orange)](https://gradio.app/)
-[![Version](https://img.shields.io/badge/Version-0.2.0-brightgreen)](https://github.com/eduardoabreu81/pan2-forge-neo)
+[![Version](https://img.shields.io/badge/Version-0.3.0-brightgreen)](https://github.com/eduardoabreu81/pan2-forge-neo)
 ![Status](https://img.shields.io/badge/Status-Work_in_progress-orange)
 [![License](https://img.shields.io/badge/License-AGPL--3.0-green)](LICENSE)
 
@@ -41,9 +41,11 @@ Generate **videos of up to 20 seconds** with **[PAN 2](https://huggingface.co/IF
 
 ## 🆕 What's New
 
-### v0.2.0 - Forge Neo's New Presets
+### v0.3.0 - FastPAN2 And reForge
 
-- **Works with Forge Neo's new UI presets** - after Forge Neo's [presets update](https://github.com/Haoming02/sd-webui-forge-classic/pull/1680) the extension stayed disabled; it now loads on the new Forge Neo and on older ones. The preset is now called **PAN 2**, still sets the official recipe with 241 frames at 24 fps, and shows in Forge's **Preset Editor**, where you can change it or save your own variants
+- **FastPAN2** - IFM's distilled PAN 2 makes a clip in **8 steps without CFG**, about 12 times fewer model passes than PAN 2. Pick its checkpoint and the **FastPAN 2** UI preset; it takes the same text encoder, VAE, prompts and first frame
+- **Works on reForge** - on [reForge](https://github.com/Panchovix/stable-diffusion-webui-reForge) (Gradio 6), which runs both models itself in its **Video** tab, the extension adds what reForge lacks: a clip that starts from your picture (the **First frame** field), the released negative prompt when yours is empty, descriptions kept as you wrote them, and the released settings under **Family defaults**
+- **Comfy-Org's PAN 2 files** - `pan2_int8_convrot` from [Comfy-Org/PAN2](https://huggingface.co/Comfy-Org/PAN2) now loads; before, it stopped with an error. The files the README linked until now are no longer on Hugging Face, so the links are Comfy-Org's
 
 Full version history: [Changelog](https://github.com/eduardoabreu81/pan2-forge-neo/wiki/Changelog) on the wiki.
 
