@@ -1,4 +1,4 @@
-"""Forge Neo discovers this always-on script when the extension is installed."""
+"""Forge Neo and reForge discover this always-on script when the extension is installed."""
 
 import sys
 import traceback
@@ -10,24 +10,33 @@ if ROOT not in sys.path:
 
 from modules import scripts
 
-from forge_pan2 import integration
-from forge_pan2.native import compat
+from forge_pan2 import integration, reforge
 
-ENABLED = False
+ENABLED = False  # Forge Neo: the extension's own PAN 2 engine
+REFORGE = False  # reForge (Panchovix): reForge's own PAN 2, with what it lacks (forge_pan2/reforge.py)
 
-_problems = compat.check()
+try:
+    if reforge.available():
+        _problems = reforge.check()
+        if _problems:
+            reforge.report(_problems)
+        else:
+            reforge.apply()
+            REFORGE = True
+    else:
+        from forge_pan2.native import compat
 
-if _problems:
-    compat.report(_problems)
-else:
-    try:
-        from forge_pan2.native import patches
+        _problems = compat.check()
+        if _problems:
+            compat.report(_problems)
+        else:
+            from forge_pan2.native import patches
 
-        patches.apply()
-        ENABLED = True
-    except Exception:
-        print("[PAN 2] failed to enable, Forge Neo is unchanged:")
-        traceback.print_exc()
+            patches.apply()
+            ENABLED = True
+except Exception:
+    print("[PAN 2] failed to enable, the WebUI is unchanged:")
+    traceback.print_exc()
 
 if ENABLED:
     try:
@@ -36,6 +45,28 @@ if ENABLED:
         presets.hook()  # Forge Neo's preset registry: on every load, since a UI reload clears the callbacks
     except Exception as e:
         print(f"[PAN 2] could not add its UI preset: {e}")
+
+
+if REFORGE:
+
+    class ReforgeScript(scripts.Script):
+        def title(self):
+            return reforge.SCRIPT_TITLE
+
+        def show(self, is_img2img):
+            return scripts.AlwaysVisible
+
+        def ui(self, is_img2img):
+            return []
+
+        def process(self, p, *args):
+            if reforge.is_pan2(p):
+                reforge.fill_negative(p)
+
+        def process_batch(self, p, *args, **kwargs):
+            if reforge.is_pan2(p):
+                reforge.restore_captions(p)
+                reforge.warn_long(p)
 
 
 class Script(scripts.Script):
