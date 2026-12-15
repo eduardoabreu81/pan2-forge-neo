@@ -7,11 +7,13 @@
 <div align="center">
 
 [![Forge Neo](https://img.shields.io/badge/Forge-Neo-blue)](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)
+[![reForge](https://img.shields.io/badge/reForge-Gradio_6-blue)](https://github.com/Panchovix/stable-diffusion-webui-reForge)
+[![Gradio](https://img.shields.io/badge/Gradio-4.40_%7C_6-orange)](https://gradio.app/)
 [![Version](https://img.shields.io/badge/Version-0.2.0-brightgreen)](https://github.com/eduardoabreu81/pan2-forge-neo)
 ![Status](https://img.shields.io/badge/Status-Work_in_progress-orange)
 [![License](https://img.shields.io/badge/License-AGPL--3.0-green)](LICENSE)
 
-> **Extension for [Stable Diffusion WebUI Forge - Neo](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)**
+> **Extension for [Stable Diffusion WebUI Forge - Neo](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo) and [reForge](https://github.com/Panchovix/stable-diffusion-webui-reForge)**
 
 </div>
 
@@ -20,7 +22,7 @@ Generate **videos of up to 20 seconds** with **[PAN 2](https://huggingface.co/IF
 > [!Important]
 > **Work in progress.** Text-to-video and image-to-video work; for what does not, see [Not supported](#-not-supported). PAN 2 is a **29-billion-parameter** model: plan for a large graphics card and plenty of system RAM.
 >
-> This extension requires an up-to-date **Forge Neo** (the `neo` branch, version 2.32 or later). On an older version it stays disabled and tells you so in the console - Forge Neo itself keeps working as usual.
+> This extension requires an up-to-date **Forge Neo** (the `neo` branch, version 2.32 or later) or **reForge**. On an older version it stays disabled and tells you so in the console - the WebUI itself keeps working as usual. On reForge it adds what reForge's own PAN 2 lacks: see [reForge](#-reforge).
 
 ---
 
@@ -28,6 +30,7 @@ Generate **videos of up to 20 seconds** with **[PAN 2](https://huggingface.co/IF
 
 - [What's New](#-whats-new)
 - [Features](#-features)
+- [reForge](#-reforge)
 - [Not supported](#-not-supported)
 - [Installation](#-installation)
 - [Recommended Settings](#%EF%B8%8F-recommended-settings)
@@ -83,10 +86,27 @@ Full version history: [Changelog](https://github.com/eduardoabreu81/pan2-forge-n
 
 ---
 
+## 🔁 reForge
+
+The extension also runs on **[reForge](https://github.com/Panchovix/stable-diffusion-webui-reForge)** (Panchovix, Gradio 6), which loads PAN 2 and FastPAN2 itself on ComfyUI's code, in its **Video** tab. There the extension adds only what reForge lacks, without changing any reForge file:
+
+- **Start from a picture** - choose the **Image** mode and put it in the **First frame** field; the clip continues from it
+- **The released negative prompt** - an empty one becomes the one PAN 2 was released with, timed to your clip. FastPAN2 needs none
+- **Descriptions as you wrote them** - reForge cuts prompts at `#` and `//`, and Dynamic Prompts reads the braces and the `|` as its own syntax; the extension gives the model the whole description
+- **The released settings** - the **Family defaults** button sets 50 steps at CFG 2.5 for PAN 2 and 8 steps at CFG 1 for FastPAN2, and clips are 24 FPS. Pick **Euler** and **Simple** yourself
+- **The limit of 1536 tokens** - a notice when a description goes past it. reForge hides the token counter in its Video tab; the one in **txt2media** counts out of 1536 with PAN 2 loaded
+
+<p align="center"><img src=".github/images/reforge-first-frame.jpg" alt="Two rows: a picture of a BMX rider at the foot of a dirt jump, then three frames of the clip made from it on reForge. Without the extension the clip shows another rider in another place; with it, the rider of the picture takes the jump" width="900"></p>
+<p align="center"><sub>FastPAN2 on reForge, 8 steps, 5 seconds at 832×480. Left: the picture given as the first frame. Top: without the extension. Bottom: with it</sub></p>
+
+Use the same files as on Forge Neo. The UI presets are Forge Neo's.
+
+---
+
 ## 🚧 Not supported
 
 - **Prompt rewriter** - the official workflow turns a short idea into PAN 2's structured description with a language model. Write the description yourself or with any chat assistant (see [Tips](#-tips))
-- **Full-precision single files** - the official release is split into many files; use the single files in INT8 or NVFP4 listed below
+- **The official release in parts** - IFM's own files are split into many pieces; use the single files listed below
 - **GGUF** files
 - **The PAN 2 guardrail** - IFM recommends running PAN 2 behind its separate [safety filter](https://github.com/ifm-ai/pan2-guardrail), which is not part of this extension
 - **Sparse attention for FastPAN2** - FastPAN2 was trained with sparse attention (VSA), which makes it faster still on the newest cards; here it runs with full attention, as ComfyUI does by default
@@ -96,23 +116,23 @@ Full version history: [Changelog](https://github.com/eduardoabreu81/pan2-forge-n
 
 ## 📦 Installation
 
-1. Open Forge Neo WebUI
+1. Open Forge Neo or reForge
 2. Go to **Extensions** → **Install from URL**
 3. Paste: `https://github.com/eduardoabreu81/pan2-forge-neo`
 4. Click **Install** and restart the WebUI
 5. Place the files in the usual folders:
 
-| Part | File | Folder |
-| :--- | :--- | :--- |
-| Model | [PAN2_int8_convrot_full](https://huggingface.co/speedyrulz/PAN2-ComfyUI/blob/main/diffusion_models/PAN2_int8_convrot_full.safetensors) or [PAN2_nvfp4](https://huggingface.co/speedyrulz/PAN2-ComfyUI/blob/main/diffusion_models/PAN2_nvfp4.safetensors) | `models/Stable-diffusion` |
-| FastPAN2 model | [fastpan2_int8_convrot](https://huggingface.co/Comfy-Org/PAN2/blob/main/diffusion_models/fastpan2_int8_convrot.safetensors) | `models/Stable-diffusion` |
-| Text encoder | [PAN2_qwen3_5_int8_convrot](https://huggingface.co/speedyrulz/PAN2-ComfyUI/blob/main/text_encoders/PAN2_qwen3_5_int8_convrot.safetensors), [PAN2_qwen3_5_nvfp4](https://huggingface.co/speedyrulz/PAN2-ComfyUI/blob/main/text_encoders/PAN2_qwen3_5_nvfp4.safetensors) or [qwen3.5_9b_int8_convrot](https://huggingface.co/Comfy-Org/PAN2/blob/main/text_encoders/qwen3.5_9b_int8_convrot.safetensors) | `models/text_encoder` |
-| VAE | [PAN2_vae_fp16](https://huggingface.co/speedyrulz/PAN2-ComfyUI/blob/main/vae/PAN2_vae_fp16.safetensors) or [wan2.2_vae](https://huggingface.co/Comfy-Org/PAN2/blob/main/vae/wan2.2_vae.safetensors) | `models/VAE` |
+| Part | File | Size | Folder |
+| :--- | :--- | ---: | :--- |
+| PAN 2 model | [pan2_int8_convrot](https://huggingface.co/Comfy-Org/PAN2/blob/main/diffusion_models/pan2_int8_convrot.safetensors) | 26.7 GB | `models/Stable-diffusion` |
+| FastPAN2 model | [fastpan2_int8_convrot](https://huggingface.co/Comfy-Org/PAN2/blob/main/diffusion_models/fastpan2_int8_convrot.safetensors) | 27.5 GB | `models/Stable-diffusion` |
+| Text encoder | [qwen3.5_9b_int8_convrot](https://huggingface.co/Comfy-Org/PAN2/blob/main/text_encoders/qwen3.5_9b_int8_convrot.safetensors) | 9.7 GB | `models/text_encoder` |
+| VAE | [wan2.2_vae](https://huggingface.co/Comfy-Org/PAN2/blob/main/vae/wan2.2_vae.safetensors) | 1.4 GB | `models/VAE` |
 
-Get PAN 2, FastPAN2 or both: they share the text encoder and the VAE. NVFP4 runs natively on RTX 50 series cards; INT8 is closer to the original. The VAE is the Wan 2.2 one (48 channels) - the Wan 2.1 VAE does not work with PAN 2.
+Get PAN 2, FastPAN2 or both: they share the text encoder and the VAE. The VAE is the Wan 2.2 one (48 channels) - the Wan 2.1 VAE does not work with PAN 2.
 
 6. Make sure **FFmpeg** is installed, as for any video model in Forge Neo
-7. Pick the **PAN 2** UI preset (**FastPAN 2** for FastPAN2) and the model, and under **VAE / Text Encoder** select the text encoder and the VAE
+7. Pick the **PAN 2** UI preset (**FastPAN 2** for FastPAN2) and the model, and under **VAE / Text Encoder** select the text encoder and the VAE. On reForge, open the **Video** tab and pick the model, the **SD VAE** and the **Text Encoder** at the top of the page
 
 ---
 
@@ -177,8 +197,8 @@ The full rules are in PAN 2's official [prompt guide](https://github.com/ifm-ai/
 - **[Forge Neo](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)** by Haoming02
 - **[PAN 2](https://huggingface.co/IFM/PAN2)** by the Institute of Foundation Models (IFM), MBZUAI
 - **[Diffusers](https://huggingface.co/docs/diffusers/main/en/api/pipelines/pan2)** - official implementation of the model
-- **[speedyrulz](https://huggingface.co/speedyrulz/PAN2-ComfyUI)** - PAN 2 support for ComfyUI and the INT8 and NVFP4 files
-- **[ComfyUI](https://github.com/comfyanonymous/ComfyUI)** and **[Comfy-Org](https://huggingface.co/Comfy-Org/PAN2)** - the FastPAN2 implementation this one follows, and its INT8 file
+- **speedyrulz** - the first PAN 2 support for ComfyUI, which this extension was ported from
+- **[ComfyUI](https://github.com/comfyanonymous/ComfyUI)** and **[Comfy-Org](https://huggingface.co/Comfy-Org/PAN2)** - the FastPAN2 implementation this one follows, and the model files
 - **[Wan-AI](https://huggingface.co/Wan-AI)** - the Wan 2.2 VAE
 - **[Qwen](https://huggingface.co/Qwen)** - the Qwen3.5 text encoder
 
