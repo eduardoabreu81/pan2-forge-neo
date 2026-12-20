@@ -196,21 +196,7 @@ def hook_counter() -> None:
 
 # --- registration ----------------------------------------------------------------------------------------------------
 
-def mark_verified() -> None:
-    """The extension's script in reForge's list of verified third-party scripts, for every family: it acts on PAN 2 only,
-    so reForge's "not verified with third-party scripts" notice need not name it."""
-    try:
-        from modules_forge import feature_gate
-    except Exception:
-        return
-    entries = tuple(getattr(feature_gate, "VERIFIED_THIRD_PARTY", None) or ())
-    pattern = SCRIPT_TITLE.lower()
-    if all(entry[0] != pattern for entry in entries):
-        feature_gate.VERIFIED_THIRD_PARTY = entries + ((pattern, "*"),)
-
-
 def apply() -> None:
-    mark_verified()
     hook_counter()
     from modules_forge import comfy_recipes, family_hints, family_ui
 
