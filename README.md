@@ -63,6 +63,7 @@ Full version history: [Changelog](https://github.com/eduardoabreu81/pan2-forge-n
 - **img2img** - your input image becomes the first frame, and PAN 2 continues from it
 - Clips at **24 FPS**, up to **20 seconds**, saved as an MP4 in Forge's usual result area
 - **Frames** takes the place of Batch Size: 241 frames are 10 seconds
+- On Forge Neo, each clip comes with a `.json` file with its prompt, seed and settings. Turn it off in **Settings > PAN 2**
 
 ### ⚡ FastPAN2
 

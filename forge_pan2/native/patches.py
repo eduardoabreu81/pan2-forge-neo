@@ -159,14 +159,20 @@ def hook_save_video() -> bool:
         from modules import images, shared
     except ImportError:
         return False
+    from .. import integration
 
     original = images.save_video
 
     @functools.wraps(original)
     def save_video(p, frames, fps=16, *args, **kwargs):
-        if getattr(shared.sd_model, "is_pan2", False) and fps == 16:
+        mine = getattr(shared.sd_model, "is_pan2", False)
+        if mine and fps == 16:
             fps = FPS
-        return original(p, frames, fps, *args, **kwargs)
+        path = original(p, frames, fps, *args, **kwargs)
+        # Extras saves its videos here too, with a name in the place of the generation
+        if mine and not isinstance(p, str) and getattr(shared.opts, integration.JSON_SETTING, True):
+            integration.write_settings(p, path, len(frames), fps, kwargs.get("info"))
+        return path
 
     images.save_video = save_video
     _video_hooked = True

@@ -1,9 +1,14 @@
-"""The caption sd-dynamic-prompts breaks goes back to the one that was written (no Forge needed)."""
+"""The caption sd-dynamic-prompts breaks goes back to the one that was written, and the settings go next to the clip (no
+Forge needed)."""
 
+import json
+import tempfile
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
-from forge_pan2.integration import is_caption, noise_shape, restore_captions
+from forge_pan2.integration import is_caption, noise_shape, restore_captions, write_settings
 
 CAPTION = ('{"video_style":"one continuous shot","lighting":"dusk","perspective_view":"medium shot","subjects_lifecycle":'
            '[{"subject_id":"<|Subject1|>","display_name":"potter","subject_attribute":"a woman in an apron"}],'
@@ -58,6 +63,29 @@ class NoiseShapeTests(unittest.TestCase):
         # Forge's shape for 49 frames at 640 x 352: 48 channels, 13 latent frames, height / 8, width / 8
         self.assertEqual(noise_shape((48, 13, 44, 80), 352, 640), (48, 13, 22, 40))
         self.assertEqual(noise_shape((48, 61, 88, 156), 704, 1248), (48, 61, 44, 78))
+
+
+class SettingsFileTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(folder.cleanup)
+        self.video = Path(folder.name, "00001-8.mp4")
+        # the second clip of a Batch count of 2
+        self.p = SimpleNamespace(iteration=1, batch_size=2, all_prompts=["a", "a", "oleiro à mesa", "oleiro à mesa"], all_negative_prompts=["n"] * 4,
+                                 all_seeds=[7, 7, 8, 8], width=1248, height=704, steps=50, sampler_name="Euler", scheduler="Simple", cfg_scale=2.5)
+
+    def test_the_settings_of_its_own_clip(self):
+        write_settings(self.p, str(self.video), 121, 24, "infotext")
+        text = self.video.with_suffix(".json").read_text(encoding="utf-8")
+        self.assertIn("oleiro à mesa", text)
+        self.assertEqual(json.loads(text), {
+            "prompt": "oleiro à mesa", "negative_prompt": "n", "seed": 8, "width": 1248, "height": 704, "frames": 121, "fps": 24, "steps": 50,
+            "sampler": "Euler", "scheduler": "Simple", "cfg": 2.5, "infotext": "infotext"})
+
+    def test_a_folder_that_cannot_be_written_only_says_so(self):
+        with mock.patch("builtins.print") as said:
+            write_settings(self.p, str(self.video.parent / "missing" / "a.mp4"), 121, 24)
+        said.assert_called_once()
 
 
 if __name__ == "__main__":

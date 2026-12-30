@@ -8,7 +8,7 @@ ROOT = str(Path(__file__).resolve().parents[1])
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from modules import scripts
+from modules import script_callbacks, scripts, shared
 
 from forge_pan2 import integration, reforge
 
@@ -45,6 +45,12 @@ if ENABLED:
         presets.hook()  # Forge Neo's preset registry: on every load, since a UI reload clears the callbacks
     except Exception as e:
         print(f"[PAN 2] could not add its UI preset: {e}")
+
+    def settings():
+        shared.opts.add_option(integration.JSON_SETTING, shared.OptionInfo(
+            True, "Save the settings in a .json file next to each video", section=("pan2", "PAN 2")).info("they are always inside the video too"))
+
+    script_callbacks.on_ui_settings(settings)
 
 
 if REFORGE:

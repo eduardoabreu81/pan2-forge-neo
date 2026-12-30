@@ -2,7 +2,10 @@
 without the vision tower, the extra files put where the model expects them, the default negative prompt, and the
 first frame stacked onto the latent with its guidance rule."""
 
+import sys
 import unittest
+from types import SimpleNamespace
+from unittest import mock
 
 from forge_env import FIXTURES, FORGE, headers, layout_problems
 
@@ -12,7 +15,7 @@ if FORGE:
     from backend import loader
     from backend.operations import using_forge_operations
 
-    from forge_pan2 import negative
+    from forge_pan2 import integration, negative
     from forge_pan2.native import (
         detect,
         engine,
@@ -179,6 +182,24 @@ class GenerationRuleTests(unittest.TestCase):
         out = engine.first_frame_unguided({"denoised": denoised.clone(), "cond_denoised": cond, "uncond_denoised": uncond})
         torch.testing.assert_close(out[:, :, :1], cond[:, :, :1])
         torch.testing.assert_close(out[:, :, 1:], denoised[:, :, 1:])
+
+    def test_the_video_writer(self):
+        saved = []
+
+        def writer(p, frames, fps=16, *, info=None):
+            saved.append(fps)
+            return "clip.mp4"
+
+        p = SimpleNamespace()
+        for is_pan2, on, given, fps, written in ((True, True, p, 24, 1), (True, False, p, 24, 0), (False, True, p, 16, 0), (True, True, "extras", 24, 0)):
+            forge = SimpleNamespace(images=SimpleNamespace(save_video=writer),
+                                    shared=SimpleNamespace(sd_model=SimpleNamespace(is_pan2=is_pan2), opts=SimpleNamespace(pan2_save_json=on)))
+            with self.subTest(is_pan2=is_pan2, on=on, given=given), mock.patch.dict(sys.modules, modules=forge), \
+                    mock.patch.object(patches, "_video_hooked", False), mock.patch.object(integration, "write_settings") as write:
+                self.assertTrue(patches.hook_save_video())
+                self.assertEqual(forge.images.save_video(given, [0] * 5, info="text"), "clip.mp4")
+                self.assertEqual(saved[-1], fps)
+                self.assertEqual(write.call_args_list, [mock.call(p, "clip.mp4", 5, fps, "text")] * written)
 
     def test_vae_settings_match_the_release(self):
         settings = vae.wan22_settings()

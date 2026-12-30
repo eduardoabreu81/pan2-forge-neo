@@ -9,6 +9,7 @@ import json
 import os
 import struct
 from functools import lru_cache
+from pathlib import Path
 
 from .contracts import FPS, MAX_FRAMES, SIZE_STEP, PAN2Error, set_pending_error
 from .native import detect
@@ -17,6 +18,7 @@ from .negative import default_negative
 MAX_HEADER_BYTES = 32 * 1024 * 1024
 VAE_SPATIAL = 16  # native/vae.py SPATIAL, kept here so this module imports without Forge
 FAST_STEPS = 8  # native/presets.py FAST_STEPS, kept here for the same reason
+JSON_SETTING = "pan2_save_json"
 
 
 @lru_cache(maxsize=32)
@@ -180,6 +182,18 @@ def before_sampling(p) -> None:
     unet = p.sd_model.forge_objects.unet.clone()
     unet.set_model_sampler_post_cfg_function(first_frame_unguided)
     p.sd_model.forge_objects.unet = unet
+
+
+def write_settings(p, video, frames: int, fps, infotext=None) -> None:
+    """What a clip was made with, in a .json file next to it. The clip is saved at this point: a problem here is only told."""
+    first = p.iteration * p.batch_size  # Batch count makes one clip after the other
+    settings = dict(prompt=p.all_prompts[first], negative_prompt=p.all_negative_prompts[first], seed=p.all_seeds[first], width=p.width,
+                    height=p.height, frames=frames, fps=fps, steps=p.steps, sampler=p.sampler_name, scheduler=p.scheduler, cfg=p.cfg_scale,
+                    infotext=infotext)
+    try:
+        Path(video).with_suffix(".json").write_text(json.dumps(settings, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    except OSError as error:
+        print(f"[PAN 2] the settings could not be written next to the video: {error}")
 
 
 def postprocess(p) -> None:
